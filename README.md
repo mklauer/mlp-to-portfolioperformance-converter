@@ -41,7 +41,7 @@ Set the desired time period. Export the data as CSV (top right, the icon above
 be a file `~\Downloads\Umsaetze_converted` that can be imported into Portfolio Performance.
 
 The converter accepts both the current MLP export (UTF-8 with BOM) and older
-exports (ISO-8859-1); the encoding is detected automatically. The output file
+exports (Windows-1252/ISO-8859-1); the encoding is detected automatically. The output file
 is always written as UTF-8 (without BOM). In the Portfolio Performance CSV
 import wizard, select **UTF-8** as the encoding (and `;` as separator).
 

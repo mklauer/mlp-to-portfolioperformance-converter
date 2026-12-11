@@ -53,8 +53,9 @@ manual end-to-end checks.
 
 - **`common.py`** — bank-agnostic helpers shared by both converters:
   `detect_encoding` / `opening_hook_csv` (MLP: `utf-8-sig` if the file is
-  valid UTF-8 — current exports are UTF-8 with BOM — else `iso-8859-1` for
-  older exports; Consors overrides this locally with its own `utf-8-sig`
+  valid UTF-8 — current exports are UTF-8 with BOM — else `cp1252` for
+  older exports, `iso-8859-1` as last resort; `is_same_file` guards against
+  `-o` naming the input file; Consors overrides this locally with its own `utf-8-sig`
   hook), `print_message`, `convert_to_german_number` (requires the `de_DE`
   locale), `is_positive`, and `find_header(csv_file, required_columns,
   max_lines=20)` — a generic "scan the first N lines for a row containing
@@ -68,8 +69,9 @@ manual end-to-end checks.
 - **`mlp_to_portfolio_performance_converter.py`** — the CLI entry point and I/O
   pipeline. It:
   1. Opens the input file via a `fileinput` open-hook that detects the
-     encoding (UTF-8 with BOM for current exports, `iso-8859-1` fallback for
-     older ones).
+     encoding (UTF-8 with BOM for current exports, `cp1252` fallback for
+     older ones). The output file is opened only after the header is found,
+     so a wrong input file does not truncate an earlier result.
   2. `search_header()` scans the first 20 lines for the real CSV header (MLP
      exports have a variable-length preamble before the header row).
   3. Reads rows with `csv.DictReader` and, for each row, converts the amount to

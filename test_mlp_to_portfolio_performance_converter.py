@@ -111,7 +111,9 @@ class TestMppcEncoding(unittest.TestCase):
             b"\xef\xbb\xbf" + "Ä".encode("utf-8"): "utf-8-sig",
             "Ä".encode("utf-8"): "utf-8-sig",
             b"plain ascii": "utf-8-sig",
-            "Ä".encode("iso-8859-1"): "iso-8859-1",
+            "Ä€„“–".encode("cp1252"): "cp1252",
+            # 0x81 is undefined in cp1252: last resort is iso-8859-1
+            b"\x81\xc4": "iso-8859-1",
         }
         for data, expected in cases.items():
             with self.subTest(data=data):
@@ -124,6 +126,33 @@ class TestMppcEncoding(unittest.TestCase):
     def test_iso_8859_1_input(self):
         data = SYNTHETIC_MLP_EXPORT.encode("iso-8859-1")
         self._assert_umlauts_survive(self._convert(self._write_input(data)))
+
+    def test_cp1252_input_keeps_euro_sign(self):
+        data = SYNTHETIC_MLP_EXPORT.replace("Gebühr", "Gebühr 5 €").encode("cp1252")
+        text = self._convert(self._write_input(data)).decode("utf-8")
+        self.assertIn("Rückbuchung Gebühr 5 € Prüfung", text)
+
+    def test_missing_header_keeps_existing_output(self):
+        input_path = self._write_input(b"no header here\r\n" * 25)
+        output_path = os.path.join(self.tmpdir, "Umsaetze_pp.csv")
+        with open(output_path, "wb") as f:
+            f.write(b"previous result")
+        argv = ["mlpc.py", input_path, "-o", output_path]
+        with patch.object(sys, "argv", argv), patch("builtins.print"):
+            with self.assertRaises(SystemExit):
+                mppc.main()
+        with open(output_path, "rb") as f:
+            self.assertEqual(f.read(), b"previous result")
+
+    def test_output_same_as_input_is_refused(self):
+        data = b"\xef\xbb\xbf" + SYNTHETIC_MLP_EXPORT.encode("utf-8")
+        input_path = self._write_input(data)
+        argv = ["mlpc.py", input_path, "-o", input_path]
+        with patch.object(sys, "argv", argv), patch("builtins.print"):
+            with self.assertRaises(SystemExit):
+                mppc.main()
+        with open(input_path, "rb") as f:
+            self.assertEqual(f.read(), data)
 
 
 if __name__ == "__main__":

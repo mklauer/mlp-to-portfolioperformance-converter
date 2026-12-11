@@ -17,6 +17,7 @@ from common import (
     convert_to_german_number,
     find_header,
     is_positive,
+    is_same_file,
     opening_hook_csv,
     print_message,
 )
@@ -93,6 +94,9 @@ def main():
         if command_args.outfile
         else f"{os.path.splitext(input_file)[0]}_converted.csv"
     )
+    if is_same_file(input_file, output_file):
+        print_message("Error: Output file must not be the input file", 31)
+        sys.exit(1)
 
     field_names = [
         "Datum",
@@ -108,23 +112,27 @@ def main():
         "Notiz",
     ]
 
-    # Output is always UTF-8 (without BOM), independent of the platform's
-    # default encoding (cp1252 on Windows would crash on non-Latin-1 text).
     with fileinput.input(
         files=input_file, mode="r", openhook=opening_hook_csv
-    ) as csv_input, open(output_file, "w", newline="", encoding="utf-8") as csv_output:
+    ) as csv_input:
+        # Find the header before touching the output file, so a wrong input
+        # file (search_header exits) does not truncate an earlier result.
         header, header_offset = search_header(csv_input)
         transaction_reader = csv.DictReader(
             csv_input, fieldnames=header, delimiter=";", quotechar='"'
         )
-        transaction_writer = csv.DictWriter(
-            csv_output, fieldnames=field_names, delimiter=";"
-        )
-        transaction_writer.writeheader()
 
-        row_cnt = process_transactions(
-            transaction_reader, transaction_writer, header_offset
-        )
+        # Output is always UTF-8 (without BOM), independent of the platform's
+        # default encoding (cp1252 on Windows would crash on non-Latin-1 text).
+        with open(output_file, "w", newline="", encoding="utf-8") as csv_output:
+            transaction_writer = csv.DictWriter(
+                csv_output, fieldnames=field_names, delimiter=";"
+            )
+            transaction_writer.writeheader()
+
+            row_cnt = process_transactions(
+                transaction_reader, transaction_writer, header_offset
+            )
 
     print_message(f"Success: Converted {row_cnt} transactions", 32)
     print_message(f"Info: Result written to {output_file}", 0)

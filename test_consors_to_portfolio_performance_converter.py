@@ -160,6 +160,32 @@ class TestCppcEncoding(unittest.TestCase):
         self.assertIn("Steuer Rückerstattung", text)
         self.assertIn("Buchungswährung", text)
 
+    def test_missing_header_keeps_existing_output(self):
+        input_path = os.path.join(self.tmpdir, "Umsatzuebersicht.csv")
+        output_path = os.path.join(self.tmpdir, "Umsatzuebersicht_pp.csv")
+        with open(input_path, "wb") as f:
+            f.write(b"no header here\r\n" * 25)
+        with open(output_path, "wb") as f:
+            f.write(b"previous result")
+        argv = ["cppc.py", input_path, "-o", output_path]
+        with patch.object(sys, "argv", argv), patch("builtins.print"):
+            with self.assertRaises(SystemExit):
+                cppc.main()
+        with open(output_path, "rb") as f:
+            self.assertEqual(f.read(), b"previous result")
+
+    def test_output_same_as_input_is_refused(self):
+        input_path = os.path.join(self.tmpdir, "Umsatzuebersicht.csv")
+        data = b"\xef\xbb\xbf" + SYNTHETIC_CONSORS_EXPORT.encode("utf-8")
+        with open(input_path, "wb") as f:
+            f.write(data)
+        argv = ["cppc.py", input_path, "-o", input_path]
+        with patch.object(sys, "argv", argv), patch("builtins.print"):
+            with self.assertRaises(SystemExit):
+                cppc.main()
+        with open(input_path, "rb") as f:
+            self.assertEqual(f.read(), data)
+
 
 if __name__ == "__main__":
     unittest.main()
