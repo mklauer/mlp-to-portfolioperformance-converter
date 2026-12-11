@@ -5,9 +5,29 @@ import re
 import sys
 
 
+def detect_encoding(filename):
+    """Detect the text encoding of an MLP CSV export.
+
+    Current MLP exports are UTF-8 with a BOM; older ones are iso-8859-1.
+    Returns "utf-8-sig" if the file has a UTF-8 BOM or decodes as valid
+    UTF-8 ("utf-8-sig" also reads BOM-less UTF-8), otherwise "iso-8859-1".
+    """
+    with open(filename, "rb") as f:
+        data = f.read()
+    try:
+        data.decode("utf-8")
+    except UnicodeDecodeError:
+        return "iso-8859-1"
+    return "utf-8-sig"
+
+
 def opening_hook_csv(filename, mode):
-    """CSV opening hook for the fileinput.input() function."""
-    return open(filename, mode, newline="", encoding="iso-8859-1")
+    """CSV opening hook for the fileinput.input() function.
+
+    Detects the encoding (UTF-8 with/without BOM, else iso-8859-1) so both
+    current and older MLP exports are read correctly.
+    """
+    return open(filename, mode, newline="", encoding=detect_encoding(filename))
 
 
 def print_message(text, color_code):

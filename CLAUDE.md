@@ -52,9 +52,10 @@ manual end-to-end checks.
 ## Architecture
 
 - **`common.py`** — bank-agnostic helpers shared by both converters:
-  `opening_hook_csv` (iso-8859-1, MLP's encoding — Consors overrides this
-  locally with its own `utf-8-sig` hook since its export is UTF-8 with a
-  BOM), `print_message`, `convert_to_german_number` (requires the `de_DE`
+  `detect_encoding` / `opening_hook_csv` (MLP: `utf-8-sig` if the file is
+  valid UTF-8 — current exports are UTF-8 with BOM — else `iso-8859-1` for
+  older exports; Consors overrides this locally with its own `utf-8-sig`
+  hook), `print_message`, `convert_to_german_number` (requires the `de_DE`
   locale), `is_positive`, and `find_header(csv_file, required_columns,
   max_lines=20)` — a generic "scan the first N lines for a row containing
   all of these column names" search, since both banks' exports have a
@@ -66,8 +67,9 @@ manual end-to-end checks.
 
 - **`mlp_to_portfolio_performance_converter.py`** — the CLI entry point and I/O
   pipeline. It:
-  1. Opens the input file with `iso-8859-1` encoding (MLP's export encoding) via
-     a `fileinput` open-hook.
+  1. Opens the input file via a `fileinput` open-hook that detects the
+     encoding (UTF-8 with BOM for current exports, `iso-8859-1` fallback for
+     older ones).
   2. `search_header()` scans the first 20 lines for the real CSV header (MLP
      exports have a variable-length preamble before the header row).
   3. Reads rows with `csv.DictReader` and, for each row, converts the amount to
@@ -79,7 +81,9 @@ manual end-to-end checks.
      `MemoProcessor.process()` and go straight to a fixed `Typ`.
   5. Writes rows out via `csv.DictWriter` using the fixed Portfolio Performance
      column set (`Datum`, `Typ`, `Wert`, `Buchungswährung`, `Steuern`, `Stück`,
-     `ISIN`, `WKN`, `Ticker-Symbol`, `Wertpapiername`, `Notiz`).
+     `ISIN`, `WKN`, `Ticker-Symbol`, `Wertpapiername`, `Notiz`), always as
+     UTF-8 without BOM (never the platform default, which is cp1252 on
+     Windows).
 
 - **`memo_processor.py`** — `MemoProcessor` is the classification engine. MLP's
   memo text (`Verwendungszweck`) is unstructured and its format has changed
