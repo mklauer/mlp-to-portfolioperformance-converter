@@ -132,6 +132,8 @@ MLP's that it doesn't reuse `MemoProcessor`:
   Einnahmen`/`Ausgaben` catch-alls) falls back to plain `Einlage`/`Entnahme`
   by sign — printing a warning only for categories outside that expected
   fallback set, so genuinely new/unhandled categories still get surfaced.
+- Output is written as UTF-8 without BOM, same as the MLP converter (never
+  the platform default, which is cp1252 on Windows).
 - This account is cash-only in practice (deposits, withdrawals, taxes,
   interest); there's no security-trade (buy/sell/dividend/WKN/ISIN) handling
   here the way MLP's `MemoProcessor` has.

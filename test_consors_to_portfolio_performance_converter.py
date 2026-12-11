@@ -1,7 +1,22 @@
+import os
+import shutil
+import sys
+import tempfile
 import unittest
 from unittest.mock import patch, mock_open
+
 import consors_to_portfolio_performance_converter as cppc
-import sys
+
+# Synthetic Consors export (no real account data), UTF-8 with BOM. "Łódź"
+# is outside cp1252, the Windows default encoding.
+SYNTHETIC_CONSORS_EXPORT = (
+    "Allgemeine Informationen\r\n"
+    "Kontostand;\r\n"
+    "Kontoumsätze\r\n"
+    "Buchung ;Valuta;Verwendungszweck;Kategorie;Betrag;Währung\r\n"
+    "07.08.2026;07.08.2026;Überweisung Größe Müller Łódź;Zubuchung;100,00;EUR\r\n"
+    "30.06.2026;30.06.2026;Steuer Rückerstattung;Steuern;-4,16;EUR\r\n"
+)
 
 
 class TestCppc(unittest.TestCase):
@@ -117,6 +132,33 @@ class TestCppc(unittest.TestCase):
             mock_print.assert_called_once_with(
                 '\033[31mError: Input file "input.csv" does not exist\033[0m'
             )
+
+
+
+class TestCppcEncoding(unittest.TestCase):
+    """End-to-end conversion: output must be UTF-8 on every platform."""
+
+    def setUp(self):
+        self.tmpdir = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmpdir)
+
+    def test_output_is_utf8_without_bom(self):
+        input_path = os.path.join(self.tmpdir, "Umsatzuebersicht.csv")
+        output_path = os.path.join(self.tmpdir, "Umsatzuebersicht_pp.csv")
+        with open(input_path, "wb") as f:
+            f.write(b"\xef\xbb\xbf" + SYNTHETIC_CONSORS_EXPORT.encode("utf-8"))
+
+        argv = ["cppc.py", input_path, "-o", output_path]
+        with patch.object(sys, "argv", argv), patch("builtins.print"):
+            cppc.main()
+
+        with open(output_path, "rb") as f:
+            output_bytes = f.read()
+        self.assertFalse(output_bytes.startswith(b"\xef\xbb\xbf"))
+        text = output_bytes.decode("utf-8")
+        self.assertIn("Überweisung Größe Müller Łódź", text)
+        self.assertIn("Steuer Rückerstattung", text)
+        self.assertIn("Buchungswährung", text)
 
 
 if __name__ == "__main__":

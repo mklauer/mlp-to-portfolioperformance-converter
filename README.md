@@ -56,6 +56,10 @@ file and save it, e.g. as `C:\User\your_name\Downloads\Umsatzuebersicht.csv`.
 1. Check the output for errors. If everything went smoothly, there should now
 be a file `~\Downloads\Umsatzuebersicht_converted.csv` that can be imported into Portfolio Performance.
 
+The output file is written as UTF-8 (without BOM). In the Portfolio
+Performance CSV import wizard, select **UTF-8** as the encoding (and `;` as
+separator).
+
 ## Contribution
 
 Fork the repository and clone it your local drive.
