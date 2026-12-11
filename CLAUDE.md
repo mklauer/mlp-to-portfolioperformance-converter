@@ -30,7 +30,7 @@ pipenv shell           # activate the environment
 ```bash
 # Run the converters
 python mlp_to_portfolio_performance_converter.py testData/Umsaetze.csv
-python consors_to_portfolio_performance_converter.py "testData/Umsatzübersicht_923887173.csv"
+python consors_to_portfolio_performance_converter.py "testData/Umsatzübersicht_<Kontonummer>.csv"
 python mlp_to_portfolio_performance_converter.py <infile> -o <outfile>
 
 # Run all tests (project uses unittest-style TestCase classes, run via pytest)
@@ -46,15 +46,17 @@ python -m unittest discover -v -s . -p "test_*.py"
 
 There is sample input/expected-output data in `testData/` for both
 converters (`Umsaetze.csv`/`Umsaetze_converted.csv` for MLP,
-`Umsatzübersicht_923887173.csv`/`..._converted.csv` for Consors) useful for
+`Umsatzübersicht_<Kontonummer>.csv`/`..._converted.csv` for Consors) useful for
 manual end-to-end checks.
 
 ## Architecture
 
 - **`common.py`** — bank-agnostic helpers shared by both converters:
-  `opening_hook_csv` (iso-8859-1, MLP's encoding — Consors overrides this
-  locally with its own `utf-8-sig` hook since its export is UTF-8 with a
-  BOM), `print_message`, `convert_to_german_number` (requires the `de_DE`
+  `detect_encoding` / `opening_hook_csv` (MLP: `utf-8-sig` if the file is
+  valid UTF-8 — current exports are UTF-8 with BOM — else `cp1252` for
+  older exports, `iso-8859-1` as last resort; `is_same_file` guards against
+  `-o` naming the input file; Consors overrides this locally with its own `utf-8-sig`
+  hook), `print_message`, `convert_to_german_number` (requires the `de_DE`
   locale), `is_positive`, and `find_header(csv_file, required_columns,
   max_lines=20)` — a generic "scan the first N lines for a row containing
   all of these column names" search, since both banks' exports have a
@@ -66,8 +68,10 @@ manual end-to-end checks.
 
 - **`mlp_to_portfolio_performance_converter.py`** — the CLI entry point and I/O
   pipeline. It:
-  1. Opens the input file with `iso-8859-1` encoding (MLP's export encoding) via
-     a `fileinput` open-hook.
+  1. Opens the input file via a `fileinput` open-hook that detects the
+     encoding (UTF-8 with BOM for current exports, `cp1252` fallback for
+     older ones). The output file is opened only after the header is found,
+     so a wrong input file does not truncate an earlier result.
   2. `search_header()` scans the first 20 lines for the real CSV header (MLP
      exports have a variable-length preamble before the header row).
   3. Reads rows with `csv.DictReader` and, for each row, converts the amount to
@@ -79,7 +83,9 @@ manual end-to-end checks.
      `MemoProcessor.process()` and go straight to a fixed `Typ`.
   5. Writes rows out via `csv.DictWriter` using the fixed Portfolio Performance
      column set (`Datum`, `Typ`, `Wert`, `Buchungswährung`, `Steuern`, `Stück`,
-     `ISIN`, `WKN`, `Ticker-Symbol`, `Wertpapiername`, `Notiz`).
+     `ISIN`, `WKN`, `Ticker-Symbol`, `Wertpapiername`, `Notiz`), always as
+     UTF-8 without BOM (never the platform default, which is cp1252 on
+     Windows).
 
 - **`memo_processor.py`** — `MemoProcessor` is the classification engine. MLP's
   memo text (`Verwendungszweck`) is unstructured and its format has changed
@@ -128,6 +134,8 @@ MLP's that it doesn't reuse `MemoProcessor`:
   Einnahmen`/`Ausgaben` catch-alls) falls back to plain `Einlage`/`Entnahme`
   by sign — printing a warning only for categories outside that expected
   fallback set, so genuinely new/unhandled categories still get surfaced.
+- Output is written as UTF-8 without BOM, same as the MLP converter (never
+  the platform default, which is cp1252 on Windows).
 - This account is cash-only in practice (deposits, withdrawals, taxes,
   interest); there's no security-trade (buy/sell/dividend/WKN/ISIN) handling
   here the way MLP's `MemoProcessor` has.
