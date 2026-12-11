@@ -37,11 +37,11 @@ class TestCppc(unittest.TestCase):
 
         preamble_and_header = [
             "Konto;Inhaber;Exportdatum",
-            "923887173;Matthias Klauer;28.08.2026, 16:07:45",
+            "518204736;Erika Mustermann;28.08.2026, 16:07:45",
             "",
             "Allgemeine Informationen",
             "Konto;Inhaber;Exportdatum",
-            "923887173;Matthias Klauer;28.08.2026, 16:07:45",
+            "518204736;Erika Mustermann;28.08.2026, 16:07:45",
             "Kontostand",
             "Saldo;Währung für Saldo;Datum;max. Verfügungsrahmen;Währung für "
             "max. Verfügungsrahmen",
@@ -96,7 +96,7 @@ class TestCppc(unittest.TestCase):
             },
             {
                 "Buchung": "17.10.2025",
-                "Verwendungszweck": "U7875017 / Matthias Klauer",
+                "Verwendungszweck": "U4821936 / Erika Mustermann",
                 "Kategorie": "Unkategorisierte Ausgaben",
                 "Betrag": "-9.000,00",
                 "Währung": "EUR",

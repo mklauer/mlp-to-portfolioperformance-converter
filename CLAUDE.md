@@ -30,7 +30,7 @@ pipenv shell           # activate the environment
 ```bash
 # Run the converters
 python mlp_to_portfolio_performance_converter.py testData/Umsaetze.csv
-python consors_to_portfolio_performance_converter.py "testData/Umsatzübersicht_923887173.csv"
+python consors_to_portfolio_performance_converter.py "testData/Umsatzübersicht_<Kontonummer>.csv"
 python mlp_to_portfolio_performance_converter.py <infile> -o <outfile>
 
 # Run all tests (project uses unittest-style TestCase classes, run via pytest)
@@ -46,7 +46,7 @@ python -m unittest discover -v -s . -p "test_*.py"
 
 There is sample input/expected-output data in `testData/` for both
 converters (`Umsaetze.csv`/`Umsaetze_converted.csv` for MLP,
-`Umsatzübersicht_923887173.csv`/`..._converted.csv` for Consors) useful for
+`Umsatzübersicht_<Kontonummer>.csv`/`..._converted.csv` for Consors) useful for
 manual end-to-end checks.
 
 ## Architecture

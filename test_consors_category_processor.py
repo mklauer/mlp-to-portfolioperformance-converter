@@ -51,7 +51,7 @@ class TestConsorsCategoryProcessor(unittest.TestCase):
     def test_process_unkategorisierte_ausgaben(self):
         with patch("builtins.print") as mock_print:
             processor = ConsorsCategoryProcessor(
-                "U7875017 / Matthias Klauer",
+                "U4821936 / Erika Mustermann",
                 "Unkategorisierte Ausgaben",
                 is_credit=False,
             )
