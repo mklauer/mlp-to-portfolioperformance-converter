@@ -59,6 +59,34 @@ class TestConsorsCategoryProcessor(unittest.TestCase):
             mock_print.assert_not_called()
         self.assertEqual(result["Typ"], "Entnahme")
 
+    def test_process_wertpapierkauf(self):
+        with patch("builtins.print") as mock_print:
+            processor = ConsorsCategoryProcessor(
+                "WP-ABRECHNUNG 0123456789001 Kauf WKN: A2AQST "
+                "X(IE)-MSCI WORLD ESG 1C",
+                "Wertpapierkauf",
+                is_credit=False,
+            )
+            result = processor.process()
+            mock_print.assert_not_called()
+        self.assertEqual(result["Typ"], "Kauf")
+        self.assertEqual(result["WKN"], "A2AQST")
+        self.assertEqual(result["Wertpapiername"], "X(IE)-MSCI WORLD ESG 1C")
+
+    def test_process_wertpapierverkauf(self):
+        with patch("builtins.print") as mock_print:
+            processor = ConsorsCategoryProcessor(
+                "WP-ABRECHNUNG 0123456790001 Verkauf WKN: A1XB5U "
+                "X(IE)-MSCI WORLD 1C",
+                "Wertpapierverkauf",
+                is_credit=True,
+            )
+            result = processor.process()
+            mock_print.assert_not_called()
+        self.assertEqual(result["Typ"], "Verkauf")
+        self.assertEqual(result["WKN"], "A1XB5U")
+        self.assertEqual(result["Wertpapiername"], "X(IE)-MSCI WORLD 1C")
+
     def test_process_unknown_category_warns_and_falls_back(self):
         with patch("builtins.print") as mock_print:
             processor = ConsorsCategoryProcessor(

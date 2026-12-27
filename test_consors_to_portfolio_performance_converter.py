@@ -123,6 +123,47 @@ class TestCppc(unittest.TestCase):
         self.assertEqual(writer.rows[0]["Buchungswährung"], "EUR")
         self.assertEqual(writer.rows[0]["Notiz"], "GEMEINSAME GELDANLAGE")
 
+    def test_process_transactions_securities_trades(self):
+        rows = [
+            {
+                "Buchung": "29.12.2025",
+                "Verwendungszweck": "WP-ABRECHNUNG 0123456789001 Kauf "
+                "WKN: A2AQST X(IE)-MSCI WORLD ESG 1C",
+                "Kategorie": "Wertpapierkauf",
+                "Betrag": "-1.234,56",
+                "Währung": "EUR",
+            },
+            {
+                "Buchung": "29.12.2025",
+                "Verwendungszweck": "WP-ABRECHNUNG 0123456790001 Verkauf "
+                "WKN: A1XB5U X(IE)-MSCI WORLD 1C",
+                "Kategorie": "Wertpapierverkauf",
+                "Betrag": "1.200,00",
+                "Währung": "EUR",
+            },
+        ]
+
+        class FakeWriter:
+            def __init__(self):
+                self.rows = []
+
+            def writerow(self, row):
+                self.rows.append(row)
+
+        writer = FakeWriter()
+        with patch("builtins.print") as mock_print:
+            row_cnt = cppc.process_transactions(rows, writer, header_offset=11)
+            mock_print.assert_not_called()
+
+        self.assertEqual(row_cnt, 2)
+        self.assertEqual([row["Typ"] for row in writer.rows], ["Kauf", "Verkauf"])
+        self.assertEqual(writer.rows[0]["WKN"], "A2AQST")
+        self.assertEqual(
+            writer.rows[0]["Wertpapiername"], "X(IE)-MSCI WORLD ESG 1C"
+        )
+        self.assertEqual(writer.rows[1]["WKN"], "A1XB5U")
+        self.assertEqual(writer.rows[1]["Wertpapiername"], "X(IE)-MSCI WORLD 1C")
+
     @patch("os.path.exists", return_value=False)
     @patch("builtins.print")
     def test_main_file_not_exists(self, mock_print, mock_exists):
